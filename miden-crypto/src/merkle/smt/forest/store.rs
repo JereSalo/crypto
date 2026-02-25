@@ -289,7 +289,12 @@ impl SmtStore {
 
         let mut result = Vec::new();
         result.extend(self.remove_node(left));
-        result.extend(self.remove_node(right));
+        // Only recurse into the right child if it differs from the left to avoid
+        // double-decrementing the ref count of a shared node (e.g. empty subtrees
+        // where left == right at every level).
+        if right != left {
+            result.extend(self.remove_node(right));
+        }
         result
     }
 

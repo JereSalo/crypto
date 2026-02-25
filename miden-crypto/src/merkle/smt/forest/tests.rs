@@ -313,3 +313,26 @@ fn test_removing_empty_smt_from_forest() {
     // Popping the empty root should be a no-op (no panic or error)
     forest.pop_smts(vec![empty_tree_root]);
 }
+
+#[test]
+fn test_pop_empty_root_registered_via_empty_batch_insert() {
+    let mut forest = SmtForest::new();
+    let empty_root = *EmptySubtreeRoots::entry(SMT_DEPTH, 0);
+
+    // Snapshot the initial store state (pre-populated empty hash nodes).
+    let initial_forest = forest.clone();
+
+    // batch_insert with no entries registers the empty root without adding nodes.
+    let root = forest.batch_insert(empty_root, vec![]).unwrap();
+    assert_eq!(root, empty_root);
+
+    // Popping this root must not panic. Empty subtree nodes have left == right,
+    // so remove_node must avoid double-decrementing the shared child's ref count.
+    forest.pop_smts(vec![empty_root]);
+
+    // The forest should be back to its initial state: no roots tracked, and the
+    // internal store unchanged (empty hash nodes still intact with their original
+    // ref counts). Without the left == right guard, remove_node would corrupt the
+    // store by removing or double-decrementing shared empty hash nodes.
+    assert_eq!(forest, initial_forest);
+}

@@ -207,7 +207,13 @@ impl SmtForest {
                 self.leaves.insert(leaf_hash, leaf);
             }
         }
-        self.roots.insert(new_root);
+        // Only register the new root if the tree actually changed. When no
+        // leaves were updated, set_leaves returns the original root. Re-adding
+        // it would incorrectly register roots like the empty tree root in
+        // self.roots (they are always implicitly valid via contains_root).
+        if new_root != root {
+            self.roots.insert(new_root);
+        }
 
         Ok(new_root)
     }
